@@ -101,3 +101,6 @@ The tests run the driver with a mocked SmartThings runtime against a fake Roomba
 ## License
 
 Apache 2.0, see LICENSE. Not affiliated with iRobot or Samsung SmartThings.
+
+## Scan without the app (2026-11-28a)
+A **refresh** of any device of this driver also looks for new robots, at most once in 5 minutes: the same search as *Add device > Scan nearby*. That way a routine or the SmartThings API can add a new device without opening the app. The first device still needs *Scan nearby* once.

@@ -88,7 +88,7 @@ local model = require "roomba_model"
 local net = require "transport"
 local emitq = require "emitq"  -- only changed values go to the hub (see emitq.lua)
 
-local BUILD = "2026-11-18b"
+local BUILD = "2026-11-28a"
 local KEEPALIVE = 60
 local PING_AFTER = 30
 local DEAD_AFTER = 120
@@ -888,6 +888,20 @@ local function discovery(driver, opts, should_continue)
   log.info(string.format("[roomba] discovery done, %d robot(s) answered", n))
 end
 
+-- A refresh also looks for new robots (at most once in 5 minutes). That is what "Scan nearby" in the app does, so a
+-- routine or the API can start it too (send refresh to any device of this driver).
+local last_scan = 0
+local function refresh_and_scan(driver, dev, cmd)
+  handle_refresh(driver, dev, cmd)
+  if os.time() - last_scan < 300 then return end
+  last_scan = os.time()
+  cosock.spawn(function()
+    log.info("[roomba] refresh: looking for new robots")
+    local ok, err = pcall(discovery, driver, {}, function() return true end)
+    if not ok then log.warn("[roomba] scan after refresh failed: " .. tostring(err)) end
+  end, "scan-after-refresh")
+end
+
 local driver = Driver("irobot-roomba-local", {
   discovery = discovery,
   lifecycle_handlers = {
@@ -898,7 +912,7 @@ local driver = Driver("irobot-roomba-local", {
   },
   capability_handlers = {
     [capabilities.refresh.ID] = {
-      [capabilities.refresh.commands.refresh.NAME] = handle_refresh,
+      [capabilities.refresh.commands.refresh.NAME] = refresh_and_scan,
     },
     [switch.ID] = {
       [switch.commands.on.NAME] = handle_on,
