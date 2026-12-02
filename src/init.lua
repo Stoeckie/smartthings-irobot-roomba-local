@@ -88,7 +88,7 @@ local model = require "roomba_model"
 local net = require "transport"
 local emitq = require "emitq"  -- only changed values go to the hub (see emitq.lua)
 
-local BUILD = "2026-12-02b"
+local BUILD = "2026-12-02c"
 local KEEPALIVE = 60
 local PING_AFTER = 30
 local DEAD_AFTER = 120
@@ -803,7 +803,11 @@ local function handle_refresh(driver, device)
     local okj, txt = pcall(json.encode, { pmaps = r.pmaps, pmapLearningAllowed = r.pmapLearningAllowed,
       mapUploadAllowed = r.mapUploadAllowed, pmapSGenFlag = r.pmapSGenFlag, pmapCL = r.pmapCL,
       softwareVer = r.softwareVer })
-    if okj then log.info("[roomba] " .. tostring(device.label) .. ": maps " .. tostring(txt):sub(1, 500)) end
+    if okj then
+      local line = "[roomba] " .. tostring(device.label) .. ": maps " .. tostring(txt):sub(1, 500)
+      log.info(line)
+      device.thread:call_with_delay(8, function() log.info(line) end) -- again, for a log reader that starts late
+    end
   else
     start_session(driver, device)
   end
