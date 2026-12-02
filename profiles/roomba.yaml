@@ -69,6 +69,17 @@ preferences:
     definition:
       stringType: text
       default: "auto"
+  - name: mapLearning
+    title: Map learning
+    description: "The robot changes its map after every run. Without internet for the robot the favorites keep the old map, and a favorite for a room that changed then ends after 20 s with an error beep. Off = the robot keeps its map as it is. Robot = leave the robot's own setting."
+    required: false
+    preferenceType: enumeration
+    definition:
+      options:
+        robot: "Robot (leave as it is)"
+        "off": "Off (keep the map as it is)"
+        "on": "On (robot updates its map)"
+      default: robot
   - name: favoriteNames
     title: Favorite names
     description: Only without a bridge. Comma separated, in the order learned (start each favorite once in the iRobot app), e.g. "Kamer, Hele keuken".

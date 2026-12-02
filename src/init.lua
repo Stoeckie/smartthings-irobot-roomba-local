@@ -88,7 +88,7 @@ local model = require "roomba_model"
 local net = require "transport"
 local emitq = require "emitq"  -- only changed values go to the hub (see emitq.lua)
 
-local BUILD = "2026-12-02c"
+local BUILD = "2026-12-02d"
 local KEEPALIVE = 60
 local PING_AFTER = 30
 local DEAD_AFTER = 120
@@ -237,6 +237,7 @@ local function track_mission(device, s, v)
   end)
 end
 
+local map_learning -- defined below (needs the command queue)
 local function emit_state(device, s)
   local v = model.view(s.reported)
   if v.phase == "" and v.battery == nil then return end -- nothing useful yet
@@ -267,6 +268,7 @@ local function emit_state(device, s)
   end
   if s.emit_programs then s.emit_programs(device, s) end
   track_mission(device, s, v) -- after the favorite is known
+  map_learning(device, s)
 end
 
 -- favorites ------------------------------------------------------------------------------
@@ -503,6 +505,24 @@ local function enqueue(device, command, delay, params)
   s.queue[#s.queue + 1] = { command = command, at = net.now() + (delay or 0), params = params }
 end
 
+-- Setting "Map learning": the robot changes its map after every run. Without internet (blocked at the router) the
+-- favorites of the iRobot account keep the old map, and once a room changed on the robot's map a favorite for
+-- that room ends after 20 s with an error beep (error 48, path blocked; 2-12-2026). "Off" tells the robot to keep
+-- its map as it is (pmapLearningAllowed false), so the favorites stay right. "Robot" leaves the robot's own choice.
+local LEARN_RETRY = 300
+map_learning = function(device, s)
+  local want = device.preferences and device.preferences.mapLearning
+  if want ~= "off" and want ~= "on" then return end
+  local now_is = s.reported and s.reported.pmapLearningAllowed
+  if type(now_is) ~= "boolean" then return end -- the robot has not said yet, or does not have this setting
+  local wanted = want == "on"
+  if now_is == wanted then s.learn_sent = nil; return end
+  if s.learn_sent and net.now() - s.learn_sent < LEARN_RETRY then return end
+  s.learn_sent = net.now()
+  log.info(string.format("[roomba] %s: map learning %s (setting)", tostring(device.label), wanted and "on" or "off"))
+  s.queue[#s.queue + 1] = { command = "delta", at = net.now(), delta = { pmapLearningAllowed = wanted } }
+end
+
 local function command_payload(command, params)
   local msg = { command = command, time = os.time(), initiator = "localApp" }
   for k, v in pairs(params or {}) do msg[k] = v end
@@ -520,9 +540,9 @@ local function flush_queue(s, session)
     elseif item.at <= now then
       -- out of the queue before sending: after a failed send it is not sent again on the next connection
       table.remove(s.queue, i)
-      local payload = command_payload(item.command, item.params)
-      log.info("[roomba] command " .. (item.params and payload or item.command))
-      local ok, err = session:publish("cmd", payload)
+      local payload = item.delta and json.encode({ state = item.delta }) or command_payload(item.command, item.params)
+      log.info("[roomba] " .. (item.delta and "setting " or "command ") .. ((item.params or item.delta) and payload or item.command))
+      local ok, err = session:publish(item.delta and "delta" or "cmd", payload)
       if not ok then return nil, err end
       s.last_tx = now
     else
@@ -855,6 +875,10 @@ local function info_changed(driver, device, event, args)
   if p.favoriteNames ~= old.favoriteNames or (p.resetFavorites and not old.resetFavorites) then
     local s = sessions[device.id]
     if s then s.programs_sig = nil; emit_programs(device, s) end
+  end
+  if p.mapLearning ~= old.mapLearning then
+    local s = sessions[device.id]
+    if s and s.connected then s.learn_sent = nil; map_learning(device, s) end
   end
   if p.bridgeAddress ~= old.bridgeAddress and cloud_runs[device.id] then
     device:set_field("bridge_scan", nil)
