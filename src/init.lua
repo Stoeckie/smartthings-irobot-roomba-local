@@ -88,7 +88,7 @@ local model = require "roomba_model"
 local net = require "transport"
 local emitq = require "emitq"  -- only changed values go to the hub (see emitq.lua)
 
-local BUILD = "2026-11-28a"
+local BUILD = "2026-12-02a"
 local KEEPALIVE = 60
 local PING_AFTER = 30
 local DEAD_AFTER = 120
@@ -225,6 +225,7 @@ local function track_mission(device, s, v)
   if not m then return end
   if v.active then
     if v.error ~= 0 and v.error_text then m.error = v.error_text end
+    if v.not_ready ~= 0 and v.not_ready_text and not m.error then m.error = v.not_ready_text end
     if v.phase == "hmUsrDock" or v.phase == "stop" then m.user_stop = true end
     if v.mission_minutes then m.minutes = math.max(m.minutes or 0, v.mission_minutes) end
     return
@@ -244,11 +245,19 @@ local function emit_state(device, s)
   if v.battery then
     try_emit(device, function() return battery.battery(math.max(0, math.min(100, math.floor(v.battery)))) end)
   end
-  local sig = v.phase .. "/" .. v.cycle .. "/" .. v.error .. "/" .. tostring(v.bin_full)
+  local sig = v.phase .. "/" .. v.cycle .. "/" .. v.error .. "/" .. v.not_ready .. "/" .. tostring(v.bin_full)
   if sig ~= s.last_sig then
     s.last_sig = sig
-    log.info(string.format("[roomba] %s: phase=%s cycle=%s battery=%s%s%s", device.label, v.phase, v.cycle,
-      tostring(v.battery), v.error_text and (" error: " .. v.error_text) or "", v.bin_full and " bin full" or ""))
+    log.info(string.format("[roomba] %s: phase=%s cycle=%s battery=%s%s%s%s", device.label, v.phase, v.cycle,
+      tostring(v.battery), v.error_text and (" error: " .. v.error_text) or "",
+      v.not_ready_text and (" not ready: " .. v.not_ready_text .. " (" .. v.not_ready .. ")") or "",
+      v.bin_full and " bin full" or ""))
+    -- the robot's own mission report as it came in (no secrets in it): for errors the driver does not know yet
+    local cms = s.reported.cleanMissionStatus
+    if type(cms) == "table" then
+      local ok, txt = pcall(json.encode, cms)
+      if ok then log.info("[roomba] " .. tostring(device.label) .. ": mission status " .. tostring(txt):sub(1, 400)) end
+    end
   end
   s.view = v
   local bin = v.phase == "evac" and "emptying" or (v.bin_full and "full" or "ok")

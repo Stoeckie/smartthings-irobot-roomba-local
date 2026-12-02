@@ -19,6 +19,9 @@ M.ERRORS = {
   [85] = "Path to charging station blocked", [86] = "Path to charging station blocked",
 }
 
+-- "not ready" codes: the robot refuses or ends a job without an error code but beeps (cleanMissionStatus.notReady)
+M.NOT_READY = { [15] = "Low battery", [16] = "Bin full" } -- other codes are shown as their number
+
 --- Deep merge `src` into `dst` (tables merge, everything else replaces).
 function M.merge(dst, src)
   for k, v in pairs(src) do
@@ -54,6 +57,7 @@ function M.view(r)
   local phase = cms.phase or ""
   local cycle = cms.cycle or "none"
   local err = tonumber(cms.error) or 0
+  local nr = tonumber(cms.notReady) or 0
   local active = cycle ~= "none" and cycle ~= "" and phase ~= "evac"
   local movement
   if err ~= 0 or phase == "stuck" or phase == "chargingerror" then
@@ -78,6 +82,8 @@ function M.view(r)
     battery = tonumber(r.batPct),
     error = err,
     error_text = err ~= 0 and (M.ERRORS[err] or ("error " .. err)) or nil,
+    not_ready = nr,
+    not_ready_text = nr ~= 0 and (M.NOT_READY[nr] or ("not ready " .. nr)) or nil,
     bin_full = bin.full == true,
     mission_minutes = tonumber(cms.mssnM),
     mission_no = tonumber(cms.nMssn),
