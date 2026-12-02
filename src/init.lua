@@ -88,7 +88,7 @@ local model = require "roomba_model"
 local net = require "transport"
 local emitq = require "emitq"  -- only changed values go to the hub (see emitq.lua)
 
-local BUILD = "2026-12-02a"
+local BUILD = "2026-12-02b"
 local KEEPALIVE = 60
 local PING_AFTER = 30
 local DEAD_AFTER = 120
@@ -798,6 +798,12 @@ local function handle_refresh(driver, device)
   if s and s.connected then
     s.last_sig = nil
     emit_state(device, s)
+    -- Refresh also logs what the robot says about its maps (no secrets): map versions and the map settings
+    local r = s.reported
+    local okj, txt = pcall(json.encode, { pmaps = r.pmaps, pmapLearningAllowed = r.pmapLearningAllowed,
+      mapUploadAllowed = r.mapUploadAllowed, pmapSGenFlag = r.pmapSGenFlag, pmapCL = r.pmapCL,
+      softwareVer = r.softwareVer })
+    if okj then log.info("[roomba] " .. tostring(device.label) .. ": maps " .. tostring(txt):sub(1, 500)) end
   else
     start_session(driver, device)
   end
