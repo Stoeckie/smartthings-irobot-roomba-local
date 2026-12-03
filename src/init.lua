@@ -88,7 +88,7 @@ local model = require "roomba_model"
 local net = require "transport"
 local emitq = require "emitq"  -- only changed values go to the hub (see emitq.lua)
 
-local BUILD = "2026-12-03d"
+local BUILD = "2026-12-03e"
 local KEEPALIVE = 60
 local PING_AFTER = 30
 local DEAD_AFTER = 120
@@ -105,6 +105,17 @@ local momentary = capabilities.momentary
 local modecap = capabilities.mode
 local favcap = capabilities["silvervalley08660.robotFavorites"] -- favorites list on the main card
 local missioncap = capabilities["silvervalley08660.robotMission"] -- who started the run, how the last run ended
+-- A hub keeps the capability definition it fetched earlier: after the attribute Problem was added (3-12-2026) the
+-- hub still had the old one. The definition is then built here from the same JSON as capabilities/robotMission.json.
+if missioncap and not missioncap.problem and capabilities.build_cap_from_json_string then
+  local ok, cap = pcall(capabilities.build_cap_from_json_string, [==[{"id": "silvervalley08660.robotMission", "version": 1, "status": "proposed", "name": "Robot Mission", "attributes": {"startedBy": {"schema": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"type": "string", "maxLength": 80}}}}, "lastRun": {"schema": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"type": "string", "maxLength": 200}}}}, "problem": {"schema": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"type": "string", "enum": ["none", "brushes", "wheels", "stuck", "bin", "bumper", "battery", "map", "dock", "restart", "vacuum", "other"]}}}}}, "commands": {}}]==])
+  if ok and cap and cap.problem then
+    missioncap = cap
+    log.info("[roomba] Robot Mission: definition built in the driver (the hub has an older one)")
+  else
+    log.warn("[roomba] Robot Mission: could not build the definition: " .. tostring(cap))
+  end
+end
 local bincap = capabilities["silvervalley08660.robotBin"]        -- own "Empty bin" card: bin state + button
 
 local WHOLE_HOME = "Whole home"
