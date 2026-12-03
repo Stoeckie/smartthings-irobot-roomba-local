@@ -670,7 +670,7 @@ def test_problem_says_what_kind_of_error(env):
     dev = lua.eval(b"DEVICES[1]")
     lua.execute(b"DRIVER.lifecycle_handlers.added(DRIVER_OBJ, DEVICES[1])")
     assert run_until(lua, lambda: dev.state == b"online")
-    key = b"mission:cap.silvervalley08660.robotMission.problem"
+    key = b"mission:cap.silvervalley08660.robotProblem.problem"
     assert run_until(lua, lambda: events(lua, dev).get(key) == b"none")
     robot.phase = "stuck"; robot.mission = {"error": 2}; robot.push()
     assert run_until(lua, lambda: events(lua, dev).get(key) == b"brushes")
@@ -680,7 +680,7 @@ def test_problem_says_what_kind_of_error(env):
     assert run_until(lua, lambda: events(lua, dev).get(key) == b"other")
     robot.phase = "charge"; robot.mission = {}; robot.push()
     assert run_until(lua, lambda: events(lua, dev).get(key) == b"none")
-    n = sum(1 for i in range(1, len(dev.events) + 1) if dev.events[i].path.endswith(b"robotMission.problem"))
+    n = sum(1 for i in range(1, len(dev.events) + 1) if dev.events[i].path.endswith(b"robotProblem.problem"))
     robot.push(); robot.push()
     run_until(lua, lambda: False, 0.4)
-    assert n == sum(1 for i in range(1, len(dev.events) + 1) if dev.events[i].path.endswith(b"robotMission.problem"))
+    assert n == sum(1 for i in range(1, len(dev.events) + 1) if dev.events[i].path.endswith(b"robotProblem.problem"))

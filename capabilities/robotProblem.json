@@ -1,0 +1,1 @@
+{"name": "Robot Problem", "attributes": {"problem": {"schema": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"type": "string", "enum": ["none", "brushes", "wheels", "stuck", "bin", "bumper", "battery", "map", "dock", "restart", "vacuum", "other"]}}}}}, "commands": {}}

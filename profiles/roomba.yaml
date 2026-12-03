@@ -21,6 +21,8 @@ components:
     capabilities:
       - id: silvervalley08660.robotMission
         version: 1
+      - id: silvervalley08660.robotProblem
+        version: 1
   - id: connection
     label: Connection
     capabilities:
