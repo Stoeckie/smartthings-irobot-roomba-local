@@ -79,6 +79,16 @@ preferences:
         robot: "Robot (leave as it is)"
         "on": "On (robot updates its map)"
       default: robot
+  - name: mapVersion
+    title: Map version of favorites
+    description: "None = a favorite is sent without a map version, so the robot uses the map it has now (also right for a robot without internet, whose favorites keep an old version). Favorite = send the version the favorite was made with, as the iRobot app does."
+    required: false
+    preferenceType: enumeration
+    definition:
+      options:
+        none: "None (robot's current map)"
+        favorite: "Favorite's own version"
+      default: none
   - name: favoriteNames
     title: Favorite names
     description: Only without a bridge. Comma separated, in the order learned (start each favorite once in the iRobot app), e.g. "Kamer, Hele keuken".

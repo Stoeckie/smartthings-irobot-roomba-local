@@ -391,9 +391,18 @@ def test_favorites_learned_named_and_started(env):
     lua.execute(b'DRIVER.capability_handlers.robotFavorites.setFavorite(DRIVER_OBJ, DEVICES[1], {component="main", args={favorite="Kamer"}})')
     assert run_until(lua, lambda: robot.payloads and robot.payloads[-1].get("regions"))
     pl = robot.payloads[-1]
-    assert pl["command"] == "start" and pl["pmap_id"] == "PMAP1" and pl["user_pmapv_id"] == "V1"  # as learned
+    # no map version by default: the robot uses the map it has now (a stale version gives error 224 or 48)
+    assert pl["command"] == "start" and pl["pmap_id"] == "PMAP1" and "user_pmapv_id" not in pl
     assert pl["regions"] == [{"region_id": "5", "type": "rid"}] and pl["initiator"] == "localApp"
     assert run_until(lua, lambda: last(b"cap.silvervalley08660.robotFavorites.favorite") == b"Kamer")
+    # setting "Favorite's own version": as the iRobot app sends it
+    lua.execute(b'DRIVER.capability_handlers.robotFavorites.setFavorite(DRIVER_OBJ, DEVICES[1], {component="main", args={favorite="Idle"}})')
+    assert run_until(lua, lambda: robot.commands[-1] == "dock", 10)
+    robot.phase = "charge"; robot.push()
+    assert run_until(lua, lambda: last(b"cap.silvervalley08660.robotFavorites.favorite") == b"Idle")
+    lua.execute(b'DEVICES[1].preferences.mapVersion = "favorite"')
+    lua.execute(b'DRIVER.capability_handlers.robotFavorites.setFavorite(DRIVER_OBJ, DEVICES[1], {component="main", args={favorite="Kamer"}})')
+    assert run_until(lua, lambda: robot.payloads[-1].get("regions") and robot.payloads[-1].get("user_pmapv_id") == "V1")
     # a plain start is not a favorite and must not merge with the old regions
     lua.execute(b'DRIVER.capability_handlers.robotFavorites.setFavorite(DRIVER_OBJ, DEVICES[1], {component="main", args={favorite="Whole home"}})')
     assert run_until(lua, lambda: last(b"cap.silvervalley08660.robotFavorites.favorite") == b"Whole home")

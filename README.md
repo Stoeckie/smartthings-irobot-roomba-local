@@ -42,6 +42,8 @@ The iRobot app keeps favorites in the cloud. Two ways to get them into the **Fav
 
 Name them in the device settings under **Favorite names**, comma separated in the order they were learned, e.g. `Kamer, Hele keuken`. The log shows `learned favorite N` each time. **Forget learned favorites** clears the list.
 
+**Map version of favorites (robot without internet).** A favorite carries the map version it was made with. When the robot has no internet (blocked at the router) the favorites of the iRobot account keep an old version while the robot's map moves on. A version the robot no longer knows gives error 224 (Smart Map problem) at once; a version it knows but whose room changed gave error 48 after 20 s with only a beep. Since build 2026-12-03b the driver sends a favorite **without a map version** (setting **Map version of favorites**: None, the default), so the robot uses the map it has now. Tested on an s9+ with internet blocked: the robot went to the right room. Set it to **Favorite's own version** for the old behaviour (what the iRobot app sends).
+
 **Map learning.** Do not switch the robot's map learning off: with `pmapLearningAllowed` false this robot (s9+) refuses every room job with error 224 (Smart Map problem). Build 2026-12-02d had a setting Off for that (meant for a robot without internet); it is gone since 2026-12-03a, and a device that still has Off stored gets map learning switched on again. **On** switches it on when the robot has it off, **Robot** (default) leaves the robot's own setting. Refresh logs the robot's map versions and map settings.
 
 If you edit the map in the iRobot app, the driver sends the current map version; when rooms were renumbered, forget and learn the favorites again.

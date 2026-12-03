@@ -88,7 +88,7 @@ local model = require "roomba_model"
 local net = require "transport"
 local emitq = require "emitq"  -- only changed values go to the hub (see emitq.lua)
 
-local BUILD = "2026-12-03a"
+local BUILD = "2026-12-03b"
 local KEEPALIVE = 60
 local PING_AFTER = 30
 local DEAD_AFTER = 120
@@ -791,10 +791,19 @@ local function start_favorite(device, want)
       local params = {}
       for k, v in pairs(e.params or {}) do params[k] = v end
       local s = sessions[device.id]
-      -- keep the map version the favorite was made with (the app sends that one); the robot's own
-      -- list is only a fallback for favorites without one. Overriding it gave "Smart Map problem".
-      if params.pmap_id and not params.user_pmapv_id then
-        params.user_pmapv_id = s and model.map_version(s.reported, params.pmap_id)
+      -- Map version (setting "Map version of favorites"):
+      -- "none" (default since 3-12-2026): the favorite is sent without a map version, so the robot uses the map it
+      --   has now. A favorite's version goes stale when the robot has no internet (the account keeps the old one):
+      --   a version the robot no longer knows gives error 224 at once (tested 3-12), a version it knows but whose
+      --   room changed gave error 48 after 20 s (2-12). Without a version the robot went to the right room (3-12).
+      -- "favorite": the version the favorite was made with, as the iRobot app sends it (the behaviour until now).
+      -- Sending the robot's own reported version instead gave "Smart Map problem" on 30-10-2026: not done.
+      if (device.preferences and device.preferences.mapVersion) == "favorite" then
+        if params.pmap_id and not params.user_pmapv_id then
+          params.user_pmapv_id = s and model.map_version(s.reported, params.pmap_id)
+        end
+      else
+        params.user_pmapv_id = nil
       end
       log.info(string.format("[roomba] %s: start favorite '%s'", device.label, want))
       enqueue(device, e.command or "start", 0, params)
