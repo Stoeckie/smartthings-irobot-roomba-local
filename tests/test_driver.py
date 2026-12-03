@@ -660,3 +660,27 @@ def test_map_learning_is_switched_on_again_never_off(env):
     assert len(robot.deltas) == 1 and robot.commands == []
     text = (HERE.parent / "profiles" / "roomba.yaml").read_text()
     assert "keep the map as it is" not in text
+
+
+def test_problem_says_what_kind_of_error(env):
+    """3-12-2026: a notification per kind of error. Problem follows the robot's error and goes back to none."""
+    robot, lua = env
+    robot.listening = True
+    lua.execute(b"DRIVER.discovery(DRIVER_OBJ, {}, function() return true end)")
+    dev = lua.eval(b"DEVICES[1]")
+    lua.execute(b"DRIVER.lifecycle_handlers.added(DRIVER_OBJ, DEVICES[1])")
+    assert run_until(lua, lambda: dev.state == b"online")
+    key = b"mission:cap.silvervalley08660.robotMission.problem"
+    assert run_until(lua, lambda: events(lua, dev).get(key) == b"none")
+    robot.phase = "stuck"; robot.mission = {"error": 2}; robot.push()
+    assert run_until(lua, lambda: events(lua, dev).get(key) == b"brushes")
+    robot.mission = {"error": 224}; robot.push()
+    assert run_until(lua, lambda: events(lua, dev).get(key) == b"map")
+    robot.mission = {"error": 99}; robot.push()
+    assert run_until(lua, lambda: events(lua, dev).get(key) == b"other")
+    robot.phase = "charge"; robot.mission = {}; robot.push()
+    assert run_until(lua, lambda: events(lua, dev).get(key) == b"none")
+    n = sum(1 for i in range(1, len(dev.events) + 1) if dev.events[i].path.endswith(b"robotMission.problem"))
+    robot.push(); robot.push()
+    run_until(lua, lambda: False, 0.4)
+    assert n == sum(1 for i in range(1, len(dev.events) + 1) if dev.events[i].path.endswith(b"robotMission.problem"))

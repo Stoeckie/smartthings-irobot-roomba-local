@@ -20,6 +20,20 @@ M.ERRORS = {
   [85] = "Path to charging station blocked", [86] = "Path to charging station blocked",
 }
 
+-- Error groups (attribute "problem" of Robot Mission), so a routine can send a notification per kind of error
+M.PROBLEMS = {
+  brushes = { 2 }, wheels = { 1, 3, 4, 5, 7, 10, 13 }, stuck = { 6, 12, 16, 17, 33, 48, 67 },
+  bin = { 8, 11, 14, 36 }, bumper = { 9 }, battery = { 23, 46 }, map = { 21, 22, 24, 32, 40, 42, 43, 224 },
+  dock = { 18, 19, 20, 85, 86 }, restart = { 15, 25, 29, 31, 34, 39, 47, 66 }, vacuum = { 26, 27, 30 },
+}
+local problem_of = {}
+for name, codes in pairs(M.PROBLEMS) do for _, c in ipairs(codes) do problem_of[c] = name end end
+function M.problem(err)
+  err = tonumber(err) or 0
+  if err == 0 then return "none" end
+  return problem_of[err] or "other"
+end
+
 -- "not ready" codes: the robot refuses or ends a job without an error code but beeps (cleanMissionStatus.notReady)
 M.NOT_READY = { [15] = "Low battery", [16] = "Bin full" } -- other codes are shown as their number
 

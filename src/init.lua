@@ -88,7 +88,7 @@ local model = require "roomba_model"
 local net = require "transport"
 local emitq = require "emitq"  -- only changed values go to the hub (see emitq.lua)
 
-local BUILD = "2026-12-03b"
+local BUILD = "2026-12-03c"
 local KEEPALIVE = 60
 local PING_AFTER = 30
 local DEAD_AFTER = 120
@@ -268,6 +268,13 @@ local function emit_state(device, s)
   end
   if s.emit_programs then s.emit_programs(device, s) end
   track_mission(device, s, v) -- after the favorite is known
+  -- kind of error, for a notification per kind (routine: Problem = Brushes stuck, ...). "none" as soon as the
+  -- robot's error is gone, so the same error a second time is a change again.
+  local problem = model.problem(v.error)
+  if missioncap and missioncap.problem and problem ~= s.problem then
+    s.problem = problem
+    emit_mission(device, missioncap.problem(problem))
+  end
   map_learning(device, s)
 end
 
