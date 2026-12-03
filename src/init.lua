@@ -88,7 +88,7 @@ local model = require "roomba_model"
 local net = require "transport"
 local emitq = require "emitq"  -- only changed values go to the hub (see emitq.lua)
 
-local BUILD = "2026-12-03a"
+local BUILD = "2026-12-03t"
 local KEEPALIVE = 60
 local PING_AFTER = 30
 local DEAD_AFTER = 120
@@ -786,14 +786,20 @@ local function start_favorite(device, want)
     enqueue(device, "start")
     return
   end
+  -- test hook (3-12-2026): "test:<nover|robot|v=<version>>:<favorite>" starts the favorite with another map version
+  local tmode, tname = tostring(want):match("^test:([^:]+):(.+)$")
+  if tname then want = tname end
   for _, e in ipairs(entries(device)) do
     if e.name == want then
       local params = {}
       for k, v in pairs(e.params or {}) do params[k] = v end
       local s = sessions[device.id]
+      if tmode == "nover" then params.user_pmapv_id = nil; tmode = "skip"
+      elseif tmode == "robot" then params.user_pmapv_id = s and model.map_version(s.reported, params.pmap_id)
+      elseif tmode and tmode:match("^v=") then params.user_pmapv_id = tmode:sub(3) end
       -- keep the map version the favorite was made with (the app sends that one); the robot's own
       -- list is only a fallback for favorites without one. Overriding it gave "Smart Map problem".
-      if params.pmap_id and not params.user_pmapv_id then
+      if params.pmap_id and not params.user_pmapv_id and tmode ~= "skip" then
         params.user_pmapv_id = s and model.map_version(s.reported, params.pmap_id)
       end
       log.info(string.format("[roomba] %s: start favorite '%s'", device.label, want))
