@@ -628,24 +628,26 @@ def test_dock_is_resent_when_the_robot_stays_paused(env):
     assert run_until(lua, lambda: robot.commands.count("dock") == n + 1)
 
 
-def test_map_learning_setting_is_sent_to_the_robot(env):
-    """Setting Map learning Off: the robot is told to keep its map (delta pmapLearningAllowed false), once."""
+def test_map_learning_is_switched_on_again_never_off(env):
+    """3-12-2026: with map learning off the s9+ refused every room job with error 224. The old setting "off" and
+    the setting "on" both switch learning on again; the driver never switches it off."""
     robot, lua = env
     robot.listening = True
     lua.execute(b"DRIVER.discovery(DRIVER_OBJ, {}, function() return true end)")
     dev = lua.eval(b"DEVICES[1]")
     lua.execute(b"DRIVER.lifecycle_handlers.added(DRIVER_OBJ, DEVICES[1])")
     assert run_until(lua, lambda: dev.state == b"online")
-    run_until(lua, lambda: False, 0.5)
-    assert robot.deltas == [] and robot.commands == []          # setting Robot: nothing sent
-    lua.execute(b'DEVICES[1].preferences.mapLearning = "off"')
+    lua.execute(b'DEVICES[1].preferences.mapLearning = "off"')    # still stored from build 2026-12-02d
     lua.execute(b'DRIVER.lifecycle_handlers.infoChanged(DRIVER_OBJ, DEVICES[1], nil, '
                 b'{old_st_store={preferences={mapLearning="robot"}}})')
-    assert run_until(lua, lambda: robot.deltas == [{"pmapLearningAllowed": False}])
-    assert robot.learning is False
+    run_until(lua, lambda: False, 0.5)
+    assert robot.deltas == [] and robot.learning is True          # learning is on: nothing to do, never off
+    robot.learning = False
+    robot.push()
+    assert run_until(lua, lambda: robot.deltas == [{"pmapLearningAllowed": True}])
+    assert robot.learning is True
     robot.push(); robot.push()
     run_until(lua, lambda: False, 0.5)
-    assert len(robot.deltas) == 1 and robot.commands == []      # the robot agrees: not sent again
+    assert len(robot.deltas) == 1 and robot.commands == []
     text = (HERE.parent / "profiles" / "roomba.yaml").read_text()
-    line = next(x for x in text.splitlines() if "The robot changes its map" in x)
-    assert len(line.split("description:", 1)[1].strip().strip('"')) <= 300
+    assert "keep the map as it is" not in text

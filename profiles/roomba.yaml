@@ -71,13 +71,12 @@ preferences:
       default: "auto"
   - name: mapLearning
     title: Map learning
-    description: "The robot changes its map after every run. Without internet for the robot the favorites keep the old map, and a favorite for a room that changed then ends after 20 s with an error beep. Off = the robot keeps its map as it is. Robot = leave the robot's own setting."
+    description: "On = switch the robot's map learning on when it is off. With map learning off this robot refuses room jobs with error 224 (Smart Map problem). Robot = leave the robot's own setting."
     required: false
     preferenceType: enumeration
     definition:
       options:
         robot: "Robot (leave as it is)"
-        "off": "Off (keep the map as it is)"
         "on": "On (robot updates its map)"
       default: robot
   - name: favoriteNames

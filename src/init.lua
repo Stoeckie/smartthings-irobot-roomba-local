@@ -88,7 +88,7 @@ local model = require "roomba_model"
 local net = require "transport"
 local emitq = require "emitq"  -- only changed values go to the hub (see emitq.lua)
 
-local BUILD = "2026-12-02d"
+local BUILD = "2026-12-03a"
 local KEEPALIVE = 60
 local PING_AFTER = 30
 local DEAD_AFTER = 120
@@ -505,17 +505,18 @@ local function enqueue(device, command, delay, params)
   s.queue[#s.queue + 1] = { command = command, at = net.now() + (delay or 0), params = params }
 end
 
--- Setting "Map learning": the robot changes its map after every run. Without internet (blocked at the router) the
--- favorites of the iRobot account keep the old map, and once a room changed on the robot's map a favorite for
--- that room ends after 20 s with an error beep (error 48, path blocked; 2-12-2026). "Off" tells the robot to keep
--- its map as it is (pmapLearningAllowed false), so the favorites stay right. "Robot" leaves the robot's own choice.
+-- Setting "Map learning". 2-12-2026: "Off" told the robot to keep its map (pmapLearningAllowed false), meant to keep
+-- the favorites right for a robot without internet. 3-12-2026: with learning off this robot (s9+) refuses every
+-- room job with error 224 (Smart Map problem) and reports no map at all. So Off is gone: the driver never
+-- switches learning off, and a device that still has the old "off" stored gets learning switched on again.
+-- "On" switches it on when the robot has it off; "Robot" leaves the robot's own setting.
 local LEARN_RETRY = 300
 map_learning = function(device, s)
   local want = device.preferences and device.preferences.mapLearning
   if want ~= "off" and want ~= "on" then return end
   local now_is = s.reported and s.reported.pmapLearningAllowed
   if type(now_is) ~= "boolean" then return end -- the robot has not said yet, or does not have this setting
-  local wanted = want == "on"
+  local wanted = true
   if now_is == wanted then s.learn_sent = nil; return end
   if s.learn_sent and net.now() - s.learn_sent < LEARN_RETRY then return end
   s.learn_sent = net.now()

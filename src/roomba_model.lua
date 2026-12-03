@@ -3,6 +3,7 @@ local M = {}
 
 -- error codes as shown in the iRobot app (subset; others shown as "error <n>")
 M.ERRORS = {
+  [224] = "Smart Map problem",
   [1] = "Left wheel off floor", [2] = "Main brushes stuck", [3] = "Right wheel off floor",
   [4] = "Left wheel stuck", [5] = "Right wheel stuck", [6] = "Stuck near a cliff",
   [7] = "Left wheel error", [8] = "Bin error", [9] = "Bumper stuck", [10] = "Right wheel error",
